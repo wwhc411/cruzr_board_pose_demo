@@ -1,0 +1,10 @@
+/**/board_detector_node:
+  ros__parameters:
+    tag_id: 1
+    tag_size_m: 0.112
+    base_frame: base_link
+    max_edge_error_fraction: 0.15
+    max_reprojection_rms_px: 2.5
+    max_pair_skew_ms: 8.0
+    tf_wait_s: 0.8
+    capture_timeout_s: 7.0

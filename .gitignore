@@ -1,0 +1,25 @@
+# Original field and classroom exports kept in the local workspace
+/cruzr_board_pose_demo_standardy/
+/cruzr_board_pose_demo_exercises/
+
+# ROS 2, Python and generated labs
+build/
+install/
+log/
+logs/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+/.pytest_cache/
+/lab/
+
+# Site configuration, captures and model assets
+.env
+.env.*
+stereo_cam.yml
+stereo_cam.local.yml
+captures/
+*.db3
+*.mcap
+meshes.bin.gz

@@ -1,0 +1,3 @@
+* text=auto eol=lf
+/src/cruzr_board_pose_demo/viewer/OrbitControls.js -whitespace
+/src/cruzr_board_pose_demo/viewer/three.module.js -whitespace

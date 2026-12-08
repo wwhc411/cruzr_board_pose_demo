@@ -1,0 +1,23 @@
+%YAML:1.0
+---
+# Synthetic rectified camera pair for experiments with synthetic data.
+size: !!opencv-matrix
+   rows: 1
+   cols: 2
+   dt: i
+   data: [ 960, 540 ]
+R1: !!opencv-matrix
+   rows: 3
+   cols: 3
+   dt: d
+   data: [ 1, 0, 0, 0, 1, 0, 0, 0, 1 ]
+P1: !!opencv-matrix
+   rows: 3
+   cols: 4
+   dt: d
+   data: [ 800, 0, 480, 0, 0, 800, 270, 0, 0, 0, 1, 0 ]
+P2: !!opencv-matrix
+   rows: 3
+   cols: 4
+   dt: d
+   data: [ 800, 0, 480, -48000, 0, 800, 270, 0, 0, 0, 1, 0 ]
