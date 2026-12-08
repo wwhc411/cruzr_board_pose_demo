@@ -1,10 +1,10 @@
-# Cruzr S2 双目标定板定位
+# Cruzr S2 Stereo Calibration Board Localization
 
-基于 ROS 2 Humble 和 OpenCV，用左右两路校正图定位 AprilTag 标定板。节点通过双目三角化得到标定板相对于左目光学坐标系的位姿，再用左图采集时刻的 TF 转换到 `base_link`。单次采集可以保存结果 JSON、左右图、角点叠加图和可离线打开的 HTML。
+This ROS 2 Humble and OpenCV demo estimates the pose of an AprilTag calibration board from rectified stereo images. The detector triangulates the tag corners in the left camera's optical frame, then uses the TF transform at the left image's timestamp to express the pose in `base_link`. Each capture can save the result as JSON, both camera images, corner overlays, and a standalone HTML viewer.
 
-## 构建
+## Build
 
-在已安装 ROS 2 Humble、rosdep 和 colcon 的 Ubuntu 工作站中执行。OpenCV 的 Python 模块需要提供 `cv2.aruco`。
+Run these commands on an Ubuntu workstation with ROS 2 Humble, rosdep, and colcon installed. The Python OpenCV installation must provide `cv2.aruco`.
 
 ```bash
 git clone https://github.com/wwhc411/cruzr_board_pose_demo.git
@@ -15,37 +15,39 @@ colcon build --base-paths src --symlink-install --packages-select cruzr_board_po
 source install/local_setup.bash
 ```
 
-## 使用校正图或录包
+## Use Rectified Images or a ROS Bag
 
-准备由同一套标定参数生成的左右校正图和对应时间戳的 TF。左右图使用 `sensor_msgs/msg/CompressedImage`，话题分别为 `/board_demo/input/left/image_rect` 和 `/board_demo/input/right/image_rect`。发布端可用 `BEST_EFFORT`，图像尺寸应与启动参数 `width` 及标定文件的宽高比相符。
+Use left and right images rectified with the same stereo calibration, along with TF data for the image timestamps. Publish the images as `sensor_msgs/msg/CompressedImage` on `/board_demo/input/left/image_rect` and `/board_demo/input/right/image_rect`, respectively. Publishers can use `BEST_EFFORT` QoS. The image dimensions should match the `width` launch argument and the aspect ratio in the calibration file.
 
 ```bash
 ros2 launch cruzr_board_pose_demo board_demo.launch.py \
   start_stereo_input:=false calibration:=/path/to/stereo_cam.yml
 ```
 
-在另一个加载了同一工作区的终端播放录包或启动图像发布者，再触发一次采集。
+Source the same workspace in another terminal, then play the bag or start the image publishers. Check that the capture service is available and trigger one capture.
 
 ```bash
 ros2 run cruzr_board_pose_demo capture_board --check
 ros2 run cruzr_board_pose_demo capture_board
 ```
 
-默认使用 AprilTag 16h5 的 ID 1，黑框边长为 112 mm。可在 [board.yaml](src/cruzr_board_pose_demo/config/board.yaml) 中修改。返回的 `pose.position_m` 以米为单位，`pose.quaternion_xyzw` 按 xyzw 排列。标定 YAML 至少需包含 `size`、`P1`、`P2` 和 `R1`，投影矩阵最后一列沿用原设备标定格式的毫米单位。[stereo_cam.example.yml](src/cruzr_board_pose_demo/config/stereo_cam.example.yml) 是合成双目样例，仅用于匹配其投影参数的合成图像。处理真机图像或录包时，使用采集设备的标定文件。
+The default tag is AprilTag 16h5 ID 1, with a black border measuring 112 mm on each side. Change these settings in [board.yaml](src/cruzr_board_pose_demo/config/board.yaml). The result reports `pose.position_m` in meters and `pose.quaternion_xyzw` in xyzw order.
 
-默认采集目录为 `~/ros2_training/day2_board/captures`。直接打开完成记录中的 `view.html`，或让服务器展示最新记录。
+The calibration YAML must contain at least `size`, `P1`, `P2`, and `R1`. The translation terms in the last column of the projection matrices use the original device calibration's millimeter convention. Use [stereo_cam.example.yml](src/cruzr_board_pose_demo/config/stereo_cam.example.yml) only with synthetic images that match its projection parameters. For real camera images or ROS bags, use the calibration file from the device that recorded them.
+
+Captures are saved to `~/ros2_training/day2_board/captures` by default. Open a completed capture's `view.html` directly, or run the server to display the latest capture.
 
 ```bash
 ros2 run cruzr_board_pose_demo board_view_server
 ```
 
-本机地址默认为 `http://127.0.0.1:8766/`。`BOARD_DEMO_CAPTURE_ROOT`、`BOARD_DEMO_VIEWER_BIND`、`BOARD_DEMO_VIEWER_PORT` 和 `BOARD_DEMO_VIEWER_URL` 可用于配置部署。公开版网页展示通用坐标网格、标定板坐标轴和采集图像。若现场已有可用的原格式模型，可用 `BOARD_DEMO_VIEWER_ASSETS` 指向包含 `scene.json` 和 `meshes.bin.gz` 的目录。
+The viewer is available locally at `http://127.0.0.1:8766/` by default. Configure the capture directory, bind address, port, and displayed URL through `BOARD_DEMO_CAPTURE_ROOT`, `BOARD_DEMO_VIEWER_BIND`, `BOARD_DEMO_VIEWER_PORT`, and `BOARD_DEMO_VIEWER_URL`. The public viewer shows a coordinate grid, the board's axes, and the captured images. To use a compatible local model, set `BOARD_DEMO_VIEWER_ASSETS` to the directory containing `scene.json` and `meshes.bin.gz`.
 
-## Cruzr S2 实机
+## Run on a Cruzr S2 Robot
 
-PC2 实时适配节点需要现场的 `shm_msgs`、`cruzr_tray_stereo` 和对应相机标定。可通过 `BOARD_DEMO_CAMERA_SETUP` 和 `BOARD_DEMO_STEREO_SETUP` 指定两个依赖环境的 setup 脚本，再加载 `tools/vision_env.bash`。启动命令沿用上例，并启用 `start_stereo_input:=true`。
+The live adapter on PC2 requires the robot's `shm_msgs` and `cruzr_tray_stereo` packages and the corresponding camera calibration. Set `BOARD_DEMO_CAMERA_SETUP` and `BOARD_DEMO_STEREO_SETUP` to the setup scripts for those dependencies, then source `tools/vision_env.bash`. Use the launch command above with `start_stereo_input:=true`.
 
-PC1 的头部控制由现场的 `cruzr_tray_dual_arm.head_observation` 提供，可用 `BOARD_DEMO_MOTION_SETUP` 和 `BOARD_DEMO_VENDOR_SETUP` 配置 `tools/motion_env.bash`。在 PC1 预先配置 PC2 的 SSH 公钥认证及主机密钥。观测入口需要 PC2 的 SSH 地址和端口，以及 PC2 上用于加载 ROS 2 与工作区的脚本绝对路径。
+On PC1, the robot's `cruzr_tray_dual_arm.head_observation` module controls the head. Set `BOARD_DEMO_MOTION_SETUP` and `BOARD_DEMO_VENDOR_SETUP` to configure `tools/motion_env.bash`. Set up SSH public-key authentication from PC1 to PC2 and add PC2's host key on PC1 before running an observation. The command needs PC2's SSH destination and port, along with the absolute path to the script on PC2 that loads ROS 2 and the workspace.
 
 ```bash
 ros2 run cruzr_board_pose_demo observe_board --check \
@@ -53,11 +55,11 @@ ros2 run cruzr_board_pose_demo observe_board --check \
   --pc2-env /path/on/pc2/cruzr_board_pose_demo/tools/vision_env.bash
 ```
 
-也可通过 `BOARD_DEMO_PC2_HOST`、`BOARD_DEMO_PC2_PORT`、`BOARD_DEMO_PC2_ENV` 提供同样的值。确认现场具备头部运动条件、预检通过后，使用 `--site-confirmed` 发起真实观测。头部已在预设位置时会直接触发采集。
+You can also supply those values through `BOARD_DEMO_PC2_HOST`, `BOARD_DEMO_PC2_PORT`, and `BOARD_DEMO_PC2_ENV`. After the preflight check passes and the robot is ready for head motion, use `--site-confirmed` to take a live observation. If the head is already at the preset position, the command triggers the capture immediately.
 
-## 五个诊断案例
+## Five Diagnostic Exercises
 
-`tools/make_cases.py` 从标准包生成五份独立的 ROS 2 源码和对应修复补丁。每次只构建和运行一个案例。
+`tools/make_cases.py` generates five standalone ROS 2 source packages and their repair patches from the standard package. Build and run one exercise at a time.
 
 ```bash
 python3 tools/make_cases.py src/cruzr_board_pose_demo lab/cases lab/repairs
@@ -65,16 +67,16 @@ colcon build --base-paths lab/cases/F01 --build-base lab/F01/build \
   --install-base lab/F01/install --symlink-install --packages-select cruzr_board_pose_demo
 ```
 
-在新终端加载 ROS 2 和 `lab/F01/install/local_setup.bash`，沿用上面的校正图或实机启动方式，按需要加上 `namespace:=lab`。使用该命名空间时，采集服务为 `/lab/capture`。
+In a new terminal, source ROS 2 and `lab/F01/install/local_setup.bash`. Follow the instructions above for rectified images or a live robot, adding `namespace:=lab` as needed. With this namespace, the capture service is `/lab/capture`.
 
-| 案例 | 诊断现象 |
+| Exercise | Diagnostic symptom |
 | --- | --- |
-| F01 | 检测节点未启动，采集服务不可用 |
-| F02 | 右目话题重映射错误，无法配对 |
-| F03 | 右目订阅 QoS 不兼容 |
-| F04 | 标定板尺寸配置错误 |
-| F05 | 缺少目标坐标系的 TF |
+| F01 | The detector node does not start, so the capture service is unavailable. |
+| F02 | An incorrect right-camera topic remapping prevents stereo pairing. |
+| F03 | The right-camera subscription uses incompatible QoS settings. |
+| F04 | The configured calibration board size is incorrect. |
+| F05 | The TF transform to the target frame is unavailable. |
 
-修复补丁以故障包为基线，可在对应案例的 `cruzr_board_pose_demo/` 下用 `patch -p1` 应用，再重新构建。
+Apply the matching repair patch to the exercise package by running `patch -p1` inside its `cruzr_board_pose_demo/` directory. Then rebuild the package.
 
-项目源码沿用 [Apache-2.0](LICENSE)。网页附带的 Three.js 和 OrbitControls 适用各自的 [MIT 许可声明](src/cruzr_board_pose_demo/viewer/THREE-LICENSE.txt)。
+The project source is licensed under [Apache-2.0](LICENSE). Three.js and OrbitControls are distributed with their [MIT license notice](src/cruzr_board_pose_demo/viewer/THREE-LICENSE.txt).
