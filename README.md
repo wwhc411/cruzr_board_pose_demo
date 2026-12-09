@@ -2,6 +2,8 @@
 
 This ROS 2 Humble and OpenCV demo estimates the pose of an AprilTag calibration board from rectified stereo images. The detector triangulates the tag corners in the left camera's optical frame, then uses the TF transform at the left image's timestamp to express the pose in `base_link`. Each capture can save the result as JSON, both camera images, corner overlays, and a standalone HTML viewer.
 
+For the file tree and a guide to each directory, see [Project Structure](PROJECT_STRUCTURE.md).
+
 ## Build
 
 Run these commands on an Ubuntu workstation with ROS 2 Humble, rosdep, and colcon installed. The Python OpenCV installation must provide `cv2.aruco`.
